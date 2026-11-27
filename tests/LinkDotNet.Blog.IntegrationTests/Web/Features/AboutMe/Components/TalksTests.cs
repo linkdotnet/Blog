@@ -116,6 +116,60 @@ public sealed class TalksTests : SqlDatabaseTestBase<Talk>, IDisposable
         cut.FindAll(".talk-badge").Count.ShouldBe(2);
     }
 
+    [Fact]
+    public async Task ClickingTalkAndSubmittingUpdatesItInDatabase()
+    {
+        await Repository.StoreAsync(new TalkBuilder().WithTitle("Old").WithPublishedDate(new DateTime(2021, 1, 1)).Build());
+        var changed = false;
+        var cut = ctx.Render<Talks>(p => p
+            .Add(s => s.ShowAdminActions, true)
+            .Add(s => s.Changed, () => changed = true));
+
+        await cut.WaitForComponent<TalkEntry>().Find("#talk-display-content").ClickAsync();
+        cut.Find("#talk-title").GetAttribute("value").ShouldBe("Old");
+        cut.Find("#talk-title").Change("New");
+        cut.Find("#talk-place").Change("Bern");
+        cut.Find("#talk-date").Change(new DateTime(2022, 10, 2));
+        cut.Find("#talk-content").Input("updated");
+        await cut.Find("form").SubmitAsync();
+
+        var talk = (await DbContext.Talks.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+        talk.PresentationTitle.ShouldBe("New");
+        talk.Place.ShouldBe("Bern");
+        talk.Description.ShouldBe("updated");
+        talk.PublishedDate.ShouldBe(new DateTime(2022, 10, 2));
+        changed.ShouldBeTrue();
+        var entry = cut.WaitForComponent<TalkEntry>();
+        entry.Find(".talk-title").TextContent.ShouldBe("New");
+        cut.FindAll(".talk-group-title span:first-child").Select(e => e.TextContent).ShouldBe(["2022"]);
+    }
+
+    [Fact]
+    public async Task AddingAfterEditingStartsWithEmptyForm()
+    {
+        await Repository.StoreAsync(new TalkBuilder().WithTitle("Existing").Build());
+        var cut = ctx.Render<Talks>(p => p.Add(s => s.ShowAdminActions, true));
+        await cut.WaitForComponent<TalkEntry>().Find("#talk-display-content").ClickAsync();
+        await cut.Find("form").SubmitAsync();
+
+        await cut.Find("#add-talk").ClickAsync();
+
+        cut.Find("#talk-title").GetAttribute("value").ShouldBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task TalksAreNotEditableForVisitors()
+    {
+        await Repository.StoreAsync(new TalkBuilder().Build());
+
+        var cut = ctx.Render<Talks>();
+
+        var content = cut.WaitForComponent<TalkEntry>().Find("#talk-display-content");
+        content.HasAttribute("role").ShouldBeFalse();
+        await content.ClickAsync();
+        cut.FindAll("#talk-title").ShouldBeEmpty();
+    }
+
     public void Dispose()
     {
         ctx?.Dispose();

@@ -1,5 +1,5 @@
 @using LinkDotNet.Blog.Domain
-<ModalDialog @ref="Dialog" Title="Add Talk">
+<ModalDialog @ref="Dialog" Title="@(talkToEdit is null ? "Add Talk" : "Edit Talk")">
     <EditForm Model="model" OnValidSubmit="CreateTalk">
         <DataAnnotationsValidator />
         <ValidationSummary />
@@ -34,12 +34,26 @@
     [Parameter]
     public EventCallback<Talk> TalkCreated { get; set; }
 
+    [Parameter]
+    public EventCallback<Talk> TalkUpdated { get; set; }
+
     private ModalDialog Dialog { get; set; } = default!;
 
     private AddTalkEntryModel model = new();
+    private Talk? talkToEdit;
 
-    public void Open()
+    public void Open(Talk? talk = null)
     {
+        talkToEdit = talk;
+        model = talk is null
+            ? new AddTalkEntryModel()
+            : new AddTalkEntryModel
+            {
+                PresentationTitle = talk.PresentationTitle,
+                Place = talk.Place,
+                Description = talk.Description,
+                PublishedDate = talk.PublishedDate,
+            };
         Dialog.Open();
         StateHasChanged();
     }
@@ -50,9 +64,18 @@
 	    ArgumentNullException.ThrowIfNull(model.Place);
 	    ArgumentNullException.ThrowIfNull(model.Description);
 
-        var talk = Talk.Create(model.PresentationTitle, model.Place, model.Description, model.PublishedDate);
-        await TalkCreated.InvokeAsync(talk);
+        if (talkToEdit is null)
+        {
+            await TalkCreated.InvokeAsync(Talk.Create(model.PresentationTitle, model.Place, model.Description, model.PublishedDate));
+        }
+        else
+        {
+            talkToEdit.Update(model.PresentationTitle, model.Place, model.Description, model.PublishedDate);
+            await TalkUpdated.InvokeAsync(talkToEdit);
+        }
+
         model = new AddTalkEntryModel();
+        talkToEdit = null;
         Dialog.Close();
     }
 }

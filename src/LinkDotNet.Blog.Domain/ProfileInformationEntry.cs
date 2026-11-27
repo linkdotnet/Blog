@@ -6,7 +6,7 @@ namespace LinkDotNet.Blog.Domain;
 [DebuggerDisplay("{Content} with sort order {SortOrder}")]
 public sealed class ProfileInformationEntry : Entity
 {
-    public string Content { get; private init; } = default!;
+    public string Content { get; private set; } = default!;
 
     public int SortOrder { get; set; }
 
@@ -19,5 +19,12 @@ public sealed class ProfileInformationEntry : Entity
             Content = key.Trim(),
             SortOrder = sortOrder,
         };
+    }
+
+    public void Update(string content)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(content);
+
+        Content = content.Trim();
     }
 }

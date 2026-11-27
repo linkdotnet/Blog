@@ -25,3 +25,17 @@
 .talk-description ::deep p + p {
 	margin-top: 0.5rem;
 }
+
+.talk-editable {
+	cursor: pointer;
+}
+
+.talk-row:has(.talk-editable:hover),
+.talk-row:has(.talk-editable:focus-visible) {
+	background-color: color-mix(in srgb, var(--bs-fg-body, currentColor) 5%, transparent);
+}
+
+.talk-editable:focus-visible {
+	outline: none;
+}
+

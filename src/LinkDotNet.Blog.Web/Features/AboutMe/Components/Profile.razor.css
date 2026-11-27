@@ -17,3 +17,17 @@
 .profile-entry-content ::deep p {
 	margin: 0;
 }
+
+.profile-entry-editable {
+	cursor: pointer;
+	margin: -0.25rem -0.5rem;
+	padding: 0.25rem 0.5rem;
+	border-radius: 0.5rem;
+	transition: background-color 0.15s ease;
+}
+
+.profile-entry-editable:hover,
+.profile-entry-editable:focus-visible {
+	background-color: color-mix(in srgb, var(--bs-fg-body, currentColor) 5%, transparent);
+}
+

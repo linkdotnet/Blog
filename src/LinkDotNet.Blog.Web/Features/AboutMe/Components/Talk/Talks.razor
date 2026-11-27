@@ -11,7 +11,7 @@
             <i class="bi bi-plus-lg" aria-hidden="true"></i> Add talk
         </button>
     </div>
-    <AddTalkEntryDialog @ref="AddTalkEntryDialog" TalkCreated="StoreTalk"></AddTalkEntryDialog>
+    <AddTalkEntryDialog @ref="AddTalkEntryDialog" TalkCreated="StoreTalk" TalkUpdated="UpdateTalk"></AddTalkEntryDialog>
 }
 @if (talks.Count == 0)
 {
@@ -53,7 +53,7 @@ else
             <ol class="list-unstyled m-0 overflow-hidden rounded-9 bg-body">
                 @foreach (var talk in group.Talks)
                 {
-                    <TalkEntry @key="talk" Talk="talk" IsUpcoming="group.IsUpcoming" ShowAdminActions="ShowAdminActions" TalkDeleted="@(() => DeleteTalk(talk))"></TalkEntry>
+                    <TalkEntry @key="talk" Talk="talk" IsUpcoming="group.IsUpcoming" ShowAdminActions="ShowAdminActions" TalkDeleted="@(() => DeleteTalk(talk))" TalkClicked="@(() => AddTalkEntryDialog.Open(talk))"></TalkEntry>
                 }
             </ol>
         </section>;
@@ -73,6 +73,13 @@ else
     private async Task StoreTalk(Talk talk)
     {
         talks.Add(talk);
+        talks.Sort((a, b) => b.PublishedDate.CompareTo(a.PublishedDate));
+        await Repository.StoreAsync(talk);
+        await Changed.InvokeAsync();
+    }
+
+    private async Task UpdateTalk(Talk talk)
+    {
         talks.Sort((a, b) => b.PublishedDate.CompareTo(a.PublishedDate));
         await Repository.StoreAsync(talk);
         await Changed.InvokeAsync();

@@ -14,23 +14,43 @@
 	<ul class="profile-keypoints list-unstyled d-flex flex-column gap-5 m-0 fs-sm" ondragover="event.preventDefault();">
 		@foreach (var entry in profileInformationEntries)
 		{
+			if (entry == editingEntry)
+			{
+				<li class="d-flex flex-column gap-2">
+					<input id="profile-entry-edit" type="text" class="form-control" aria-label="Edit profile entry" @ref="editInput"
+					       @bind-value="editContent" @bind-value:event="oninput" @onkeydown="HandleEditKeyDownAsync" />
+					<div class="d-flex justify-content-end gap-2">
+						<button id="profile-entry-cancel" type="button" class="btn btn-text" @onclick="CancelEdit">
+							<i class="bi bi-x-lg" aria-hidden="true"></i> Cancel
+						</button>
+						<button id="profile-entry-save" type="button" class="btn btn-subtle theme-primary" @onclick="SaveEditAsync">
+							<i class="bi bi-check2" aria-hidden="true"></i> Save
+						</button>
+					</div>
+				</li>
+				continue;
+			}
+
 			var content = ProfileEntryContent.Parse(entry.Content);
 			<li class="d-flex align-items-center gap-3 @(ShowAdminActions ? "item-draggable" : null)"
 			    draggable="@(ShowAdminActions ? "true" : null)"
 			    @ondrag="@(() => currentDragItem = entry)"
 			    @ondrop="@(() => HandleDrop(entry))">
-				<div class="profile-entry-content flex-grow-1 min-w-0 d-flex flex-column lh-sm">
-					@if (content.Label is not null)
-					{
-						<span class="fs-xs fg-3">@content.Label</span>
-					}
-					@MarkdownConverter.ToMarkupString(content.Body)
-				</div>
 				@if (ShowAdminActions)
 				{
+					<div class="profile-entry-content profile-entry-editable flex-grow-1 min-w-0 d-flex flex-column lh-sm" role="button" tabindex="0"
+					     title="Click to edit" @onclick="() => StartEdit(entry)" @onkeydown="e => StartEditOnEnter(e, entry)">
+						@EntryContent(content)
+					</div>
 					<button type="button" class="btn btn-icon btn-text theme-danger" aria-label="Delete entry" @onclick="() => ShowDeleteDialog(entry.Content)">
 						<i class="bi bi-trash3" aria-hidden="true"></i>
 					</button>
+				}
+				else
+				{
+					<div class="profile-entry-content flex-grow-1 min-w-0 d-flex flex-column lh-sm">
+						@EntryContent(content)
+					</div>
 				}
 			</li>
 		}
@@ -61,6 +81,19 @@
     private ConfirmDialog Dialog { get; set; } = default!;
     private string? currentDeleteKey;
     private ProfileInformationEntry? currentDragItem;
+    private ProfileInformationEntry? editingEntry;
+    private string editContent = string.Empty;
+    private ElementReference editInput;
+    private bool focusEditInput;
+
+    private static RenderFragment EntryContent(ProfileEntryContent content) =>
+        @<text>
+            @if (content.Label is not null)
+            {
+                <span class="fs-xs fg-3">@content.Label</span>
+            }
+            @MarkdownConverter.ToMarkupString(content.Body)
+        </text>;
 
     protected override async Task OnInitializedAsync()
     {
@@ -112,5 +145,55 @@
         currentDragItem = null;
         profileInformationEntries.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
         StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusEditInput)
+        {
+            focusEditInput = false;
+            await editInput.FocusAsync();
+        }
+    }
+
+    private void StartEdit(ProfileInformationEntry entry)
+    {
+        editingEntry = entry;
+        editContent = entry.Content;
+        focusEditInput = true;
+    }
+
+    private void StartEditOnEnter(KeyboardEventArgs e, ProfileInformationEntry entry)
+    {
+        if (e.Key == "Enter")
+        {
+            StartEdit(entry);
+        }
+    }
+
+    private void CancelEdit() => editingEntry = null;
+
+    private async Task HandleEditKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SaveEditAsync();
+        }
+        else if (e.Key == "Escape")
+        {
+            CancelEdit();
+        }
+    }
+
+    private async Task SaveEditAsync()
+    {
+        if (editingEntry is null || string.IsNullOrWhiteSpace(editContent))
+        {
+            return;
+        }
+
+        editingEntry.Update(editContent);
+        await Repository.StoreAsync(editingEntry);
+        editingEntry = null;
     }
 }

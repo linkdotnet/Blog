@@ -32,4 +32,28 @@ public class ProfileInformationEntryTests
 
         result.Content.ShouldBe("key");
     }
+
+    [Fact]
+    public void ShouldUpdateTrimmedContent()
+    {
+        var entry = ProfileInformationEntry.Create("key", 0);
+
+        entry.Update("  new key ");
+
+        entry.Content.ShouldBe("new key");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData(null!)]
+    public void ShouldNotUpdateToEmptyContent(string? content)
+    {
+        var entry = ProfileInformationEntry.Create("key", 0);
+
+        Action act = () => entry.Update(content!);
+
+        act.ShouldThrow<ArgumentException>();
+        entry.Content.ShouldBe("key");
+    }
 }

@@ -14,16 +14,20 @@ public sealed class Talk : Entity
 
     public static Talk Create(string presentationTitle, string place, string description, DateTime publishedDate)
     {
+        var talk = new Talk();
+        talk.Update(presentationTitle, place, description, publishedDate);
+        return talk;
+    }
+
+    public void Update(string presentationTitle, string place, string description, DateTime publishedDate)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(presentationTitle);
         ArgumentException.ThrowIfNullOrWhiteSpace(place);
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
 
-        return new Talk
-        {
-            PresentationTitle = presentationTitle.Trim(),
-            PublishedDate = publishedDate,
-            Place = place.Trim(),
-            Description = description.Trim(),
-        };
+        PresentationTitle = presentationTitle.Trim();
+        Place = place.Trim();
+        Description = description.Trim();
+        PublishedDate = publishedDate;
     }
 }
