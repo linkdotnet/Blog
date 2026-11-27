@@ -207,7 +207,8 @@
             {
                 await JSRuntime.InvokeVoidAsync("markdownEditor.setupKeyboardShortcuts", textAreaRef, dotNetHelper);
             }
-            catch (JSException)
+            // EditForm recreates its content when the model is swapped after saving, disposing dotNetHelper mid-render
+            catch (Exception e) when (e is JSException or ObjectDisposedException)
             {
                 // Keyboard shortcuts unavailable; toolbar buttons remain functional
             }
@@ -216,7 +217,7 @@
             {
                 await JSRuntime.InvokeVoidAsync("markdownEditor.setupPasteHandler", textAreaRef, dotNetHelper);
             }
-            catch (JSException)
+            catch (Exception e) when (e is JSException or ObjectDisposedException)
             {
                 // Paste-to-upload unavailable; the image toolbar button remains functional
             }

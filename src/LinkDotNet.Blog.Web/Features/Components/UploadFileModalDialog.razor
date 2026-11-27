@@ -73,8 +73,9 @@
 
     private async Task CloseAsync(UploadFileModalDialogObject? value)
     {
-        await dialog.CloseAsync();
+        // A render while the JS close is in flight would otherwise see IsOpen=true and reopen the dialog
         isOpen = false;
+        await dialog.CloseAsync();
         result.TrySetResult(value);
     }
 }

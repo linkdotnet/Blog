@@ -6,9 +6,11 @@ namespace LinkDotNet.Blog.UnitTests.Web.Features.Components;
 
 public class UploadFileModalDialogTests : BunitContext
 {
+    private readonly BunitJSModuleInterop dialogModule;
+
     public UploadFileModalDialogTests()
     {
-        JSInterop.SetupNativeDialog();
+        dialogModule = JSInterop.SetupNativeDialog();
     }
 
     [Fact]
@@ -64,5 +66,20 @@ public class UploadFileModalDialogTests : BunitContext
 
         var result = await task;
         result.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task ShouldNotReopenWhileClosing()
+    {
+        var close = dialogModule.SetupVoid("close", _ => true);
+        var cut = Render<UploadFileModalDialog>();
+        var task = cut.InvokeAsync(() => cut.Instance.ShowAsync(["Filename.png"]));
+
+        var click = cut.Find("#abort").ClickAsync();
+        close.SetVoidResult();
+        await click;
+
+        (await task).ShouldBeNull();
+        dialogModule.VerifyInvoke("show", calledTimes: 1);
     }
 }

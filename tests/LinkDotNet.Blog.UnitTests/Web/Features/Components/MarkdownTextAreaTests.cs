@@ -42,6 +42,18 @@ public class MarkdownTextAreaTests : BunitContext
     }
 
     [Fact]
+    public void ShouldSurviveBeingDisposedWhileSettingUpJs()
+    {
+        SetupServices();
+        JSInterop.SetupVoid("markdownEditor.setupPasteHandler", _ => true)
+            .SetException(new ObjectDisposedException("DotNetObjectReference"));
+
+        var cut = Render<MarkdownTextArea>();
+
+        cut.Find("textarea").ShouldNotBeNull();
+    }
+
+    [Fact]
     public void ShouldRenderToolbar()
     {
         SetupServices();
